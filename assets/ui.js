@@ -131,72 +131,68 @@
   }
 
 
-  let spriteObserver = null;
-  function attachLazySprites() {
-    if (spriteObserver) { spriteObserver.disconnect(); }
-    const grid = $("#char-grid");
-    const imgs = Array.from(grid.querySelectorAll("img[data-src]"));
-    if (!("IntersectionObserver" in window)) {
-      imgs.forEach((im) => { im.src = im.dataset.src; im.removeAttribute("data-src"); });
-      return;
-    }
-    spriteObserver = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        const im = e.target;
-        im.src = im.dataset.src;
-        im.removeAttribute("data-src");
-        spriteObserver.unobserve(im);
-      }
-    }, { root: grid, rootMargin: "300px 0px" });
-    imgs.forEach((im) => spriteObserver.observe(im));
+  let gridObserver = null;
+  const BATCH_SIZE = 48;
+
+  function cardHtml(c) {
+    const gi = state.data.chars.indexOf(c);
+    const at = atlasSprite(c);
+    const portrait = at
+      ? `<div class="sprite-sheet" role="img" aria-label="${esc(c.character)}" style="background-image:url('${at.url}');--sx:-${at.x}px;--sy:-${at.y}px"></div>`
+      : "";
+    return `<div class="char-card" data-idx="${gi}" title="${esc(c.character)} · ${esc(c.franchise)}">
+      <span class="tier-badge ${tierClass(c.bestTier || c.tier)}">${esc(c.bestTier || c.tier)}</span>
+      <div class="portrait">${portrait}<span class="noimg" ${at ? 'style="display:none"' : ""}>${esc(c.character.trim().charAt(0) || "?")}</span></div>
+      <div class="cname">${esc(c.character)}</div>
+    </div>`;
   }
+
   function renderCharGrid() {
+    if (gridObserver) { gridObserver.disconnect(); gridObserver = null; }
     const arr = filteredChars();
     const total = arr.length;
-    const pages = Math.max(1, Math.ceil(total / state.pageSize));
-    if (state.page > pages) state.page = pages;
-    const start = (state.page - 1) * state.pageSize;
-    const slice = arr.slice(start, start + state.pageSize);
-
+    const grid = $("#char-grid");
     $("#char-count").textContent = `${total} 位`;
     $("#char-list-title").textContent = state.franchise === "__all__" ? "全部人物" : state.franchise;
-
-    const grid = $("#char-grid");
-    if (!slice.length) {
-      grid.innerHTML = `<div class="result-empty" style="grid-column:1/-1">没有符合条件的人物</div>`;
-    } else {
-      grid.innerHTML = slice.map((c) => {
-        const gi = state.data.chars.indexOf(c);
-        const at = atlasSprite(c);
-        const portrait = at
-          ? `<div class="sprite-sheet" role="img" aria-label="${esc(c.character)}" style="background-image:url('${at.url}');--sx:-${at.x}px;--sy:-${at.y}px"></div>`
-          : "";
-        return `<div class="char-card" data-idx="${gi}" title="${esc(c.character)} · ${esc(c.franchise)}">
-          <span class="tier-badge ${tierClass(c.bestTier || c.tier)}">${esc(c.bestTier || c.tier)}</span>
-          <div class="portrait">${portrait}<span class="noimg" ${at ? 'style="display:none"' : ""}>${esc(c.character.trim().charAt(0) || "?")}</span></div>
-          <div class="cname">${esc(c.character)}</div>
-        </div>`;
-      }).join("");
-    }
-
     const pager = $("#char-pager");
-    if (pages > 1) {
-      const keep = [];
-      for (let p = 1; p <= pages; p++) if (p === 1 || p === pages || Math.abs(p - state.page) <= 2) keep.push(p);
-      let last = 0;
-      const html = keep.map((p) => {
-        const gap = p - last > 1 ? `<span class="gap">…</span>` : "";
-        last = p;
-        return `${gap}<button class="page-num ${p === state.page ? "active" : ""}" data-page="${p}">${p}</button>`;
-      }).join("");
-      pager.innerHTML = `<button class="arrow-btn flip" data-page="${state.page - 1}" ${state.page <= 1 ? "disabled" : ""} aria-label="上一页"></button>${html}<button class="arrow-btn" data-page="${state.page + 1}" ${state.page >= pages ? "disabled" : ""} aria-label="下一页"></button>`;
-      pager.style.display = "";
-    } else {
-      pager.innerHTML = "";
-      pager.style.display = "none";
+    pager.innerHTML = "";
+    pager.style.display = "none";
+
+    if (!total) {
+      grid.innerHTML = `<div class="result-empty" style="grid-column:1/-1">没有符合条件的人物</div>`;
+      return;
     }
-    attachLazySprites();
+
+    grid.innerHTML = "";
+    grid.scrollTop = 0;
+    let shown = 0;
+    const sentinel = document.createElement("div");
+    sentinel.className = "grid-sentinel";
+    sentinel.setAttribute("aria-hidden", "true");
+    grid.appendChild(sentinel);
+
+    const loadMore = () => {
+      if (shown >= total) return;
+      const end = Math.min(shown + BATCH_SIZE, total);
+      sentinel.insertAdjacentHTML("beforebegin", arr.slice(shown, end).map(cardHtml).join(""));
+      shown = end;
+      if (shown >= total) {
+        if (gridObserver) { gridObserver.disconnect(); gridObserver = null; }
+        return;
+      }
+      requestAnimationFrame(() => {
+        if (shown >= total) return;
+        const sr = sentinel.getBoundingClientRect();
+        const gr = grid.getBoundingClientRect();
+        if (sr.top < gr.bottom + 400) loadMore();
+      });
+    };
+
+    gridObserver = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) loadMore();
+    }, { root: grid, rootMargin: "400px 0px" });
+    gridObserver.observe(sentinel);
+    loadMore();
   }
 
   function showDetail(idx) {
