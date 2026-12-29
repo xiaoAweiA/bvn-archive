@@ -82,6 +82,12 @@
 
   const tierClass = (t) => "tier-" + String(t || "").replace("+", "plus");
   const spriteUrl = (c) => (c && c.sprite ? encodeURI(c.sprite) : "");
+  const ATLAS = { cols: 24, cellW: 128, cellH: 96 };
+  const atlasSprite = (c) => {
+    if (!c || c.atlasIdx == null) return null;
+    const col = c.atlasIdx % ATLAS.cols, row = Math.floor(c.atlasIdx / ATLAS.cols);
+    return { url: "assets/sprites/atlas.webp", x: col * ATLAS.cellW, y: row * ATLAS.cellH, w: ATLAS.cellW, h: ATLAS.cellH };
+  };
 
   function openOverlay(html) {
     const ov = $("#overlay");
@@ -164,8 +170,9 @@
       grid.innerHTML = slice.map((c) => {
         const gi = state.data.chars.indexOf(c);
         const sp = spriteUrl(c);
-        const portrait = sp
-          ? `<img data-src="${esc(sp)}" alt="${esc(c.character)}" onerror="this.style.display='none';this.parentNode.querySelector('.noimg').style.display=''">`
+        const at = atlasSprite(c);
+        const portrait = at
+          ? `<div class="sprite-sheet" role="img" aria-label="${esc(c.character)}" style="background-image:url('${at.url}');--sx:-${at.x}px;--sy:-${at.y}px"></div>`
           : "";
         return `<div class="char-card" data-idx="${gi}" title="${esc(c.character)} · ${esc(c.franchise)}">
           <span class="tier-badge ${tierClass(c.bestTier || c.tier)}">${esc(c.bestTier || c.tier)}</span>
@@ -199,9 +206,9 @@
     if (!c) return;
     $$(".char-card").forEach((el) => el.classList.toggle("selected", +el.dataset.idx === idx));
 
-    const sp = spriteUrl(c);
-    const faceHtml = sp
-      ? `<img src="${esc(sp)}" alt="${esc(c.character)} 的像素形象">`
+    const at = atlasSprite(c);
+    const faceHtml = at
+      ? `<div class="sprite-sheet detail-sheet" role="img" aria-label="${esc(c.character)}" style="background-image:url('${at.url}');--sx:-${at.x}px;--sy:-${at.y}px"></div>`
       : `<span class="sprite-fallback">${esc(c.character.charAt(0))}</span>`;
 
     const rows = [
@@ -335,7 +342,10 @@
       const maps = state.data.maps.filter((m) => (m.name + " " + m.folderBase).toLowerCase().includes(q)).slice(0, 12);
       const rows = [];
       for (const { c, i } of chars) {
-        rows.push(`<div class="result-row" data-kind="char" data-idx="${i}"><div class="rimg" style="background-image:url('${esc(spriteUrl(c))}')"></div><div><div class="rname">${esc(c.character)}</div><div class="rfran">${esc(c.franchise)}</div></div><span class="rkind">${esc(c.bestTier || c.tier)} · ${esc(c.total)}</span></div>`);
+        const at = atlasSprite(c);
+        rows.push(at
+          ? `<div class="result-row" data-kind="char" data-idx="${i}"><div class="rimg sprite-sheet" style="background-image:url('${at.url}');--sx:-${at.x}px;--sy:-${at.y}px;--scale:36px"></div><div><div class="rname">${esc(c.character)}</div><div class="rfran">${esc(c.franchise)}</div></div><span class="rkind">${esc(c.bestTier || c.tier)} · ${esc(c.total)}</span></div>`
+          : `<div class="result-row" data-kind="char" data-idx="${i}"><div class="rimg"></div><div><div class="rname">${esc(c.character)}</div><div class="rfran">${esc(c.franchise)}</div></div><span class="rkind">${esc(c.bestTier || c.tier)} · ${esc(c.total)}</span></div>`);
       }
       for (const m of maps) {
         rows.push(`<div class="result-row" data-kind="map" data-map="${esc(m.folderBase)}"><div class="rimg" style="background-image:url('${esc(m.thumb || "")}')"></div><div><div class="rname">${esc(m.name)}</div><div class="rfran">地图 · ${m.files.length} 文件</div></div><span class="rkind">地图</span></div>`);
