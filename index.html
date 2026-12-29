@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>死神VS火影 · BVN 档案馆</title>
+<link rel="icon" href="assets/ui/char_slot.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<img id="bg-anim" src="assets/ui/bg/1.png" alt="">
+<div id="app">
+  <header class="topbar">
+    <img class="game-logo" src="assets/ui/bleach_naruto_logo.png" alt="BLEACH VS NARUTO">
+    <nav>
+      <button class="nav-btn" data-open="search">搜索</button>
+      <button class="nav-btn" data-open="maps">地图</button>
+      <button class="nav-btn" data-open="assists">辅助</button>
+      <button class="nav-btn" data-open="ranking">强度排行</button>
+      <button class="nav-btn" data-open="about">关于</button>
+    </nav>
+    <span id="top-stat"></span>
+  </header>
+
+  <div class="game-body">
+    <aside class="panel side-left">
+      <div class="side-head"><span>系列</span></div>
+      <div class="scroll" id="franchise-list"></div>
+    </aside>
+
+    <main class="panel main-panel">
+      <div class="main-head">
+        <span class="title" id="char-list-title">全部人物</span>
+        <span class="count" id="char-count"></span>
+        <span class="hint">点角色看详情 · 滚轮翻页</span>
+      </div>
+      <div class="char-grid" id="char-grid"></div>
+      <div class="pager" id="char-pager"></div>
+    </main>
+
+    <aside class="panel side-right">
+      <div class="side-head"><span>筛选</span></div>
+      <div class="scroll">
+        <div class="filter-label">强度</div>
+        <div id="tier-filter"></div>
+        <div class="filter-label">排序</div>
+        <div id="sort-filter"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="overlay" class="overlay" hidden>
+  <div class="overlay-panel" role="dialog" aria-modal="true">
+    <button class="overlay-close" id="overlay-close" title="关闭">关闭</button>
+    <div id="overlay-body"></div>
+  </div>
+</div>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
