@@ -81,7 +81,6 @@
   }
 
   const tierClass = (t) => "tier-" + String(t || "").replace("+", "plus");
-  const spriteUrl = (c) => (c && c.sprite ? encodeURI(c.sprite) : "");
   const ATLAS = { cols: 24, cellW: 128, cellH: 96 };
   const atlasSprite = (c) => {
     if (!c || c.atlasIdx == null) return null;
@@ -169,14 +168,13 @@
     } else {
       grid.innerHTML = slice.map((c) => {
         const gi = state.data.chars.indexOf(c);
-        const sp = spriteUrl(c);
         const at = atlasSprite(c);
         const portrait = at
           ? `<div class="sprite-sheet" role="img" aria-label="${esc(c.character)}" style="background-image:url('${at.url}');--sx:-${at.x}px;--sy:-${at.y}px"></div>`
           : "";
         return `<div class="char-card" data-idx="${gi}" title="${esc(c.character)} · ${esc(c.franchise)}">
           <span class="tier-badge ${tierClass(c.bestTier || c.tier)}">${esc(c.bestTier || c.tier)}</span>
-          <div class="portrait">${portrait}<span class="noimg" ${sp ? 'style="display:none"' : ""}>${esc(c.character.trim().charAt(0) || "?")}</span></div>
+          <div class="portrait">${portrait}<span class="noimg" ${at ? 'style="display:none"' : ""}>${esc(c.character.trim().charAt(0) || "?")}</span></div>
           <div class="cname">${esc(c.character)}</div>
         </div>`;
       }).join("");
