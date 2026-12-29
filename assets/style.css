@@ -1,5 +1,5 @@
-@font-face { font-family: "MaShan"; src: url("fonts/MaShanZheng-Regular.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: "NotoSC"; src: url("fonts/NotoSansSC.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "MaShan"; src: url("fonts/MaShanZheng-Regular.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "NotoSC"; src: url("fonts/NotoSansSC.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
   --cyan: #45e6ff;

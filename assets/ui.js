@@ -125,6 +125,27 @@
     $("#sort-filter").innerHTML = SORTS.map((s) => `<button class="sort-btn ${state.sort === s.id ? "active" : ""}" data-sort="${esc(s.id)}">${esc(s.label)}</button>`).join("");
   }
 
+
+  let spriteObserver = null;
+  function attachLazySprites() {
+    if (spriteObserver) { spriteObserver.disconnect(); }
+    const grid = $("#char-grid");
+    const imgs = Array.from(grid.querySelectorAll("img[data-src]"));
+    if (!("IntersectionObserver" in window)) {
+      imgs.forEach((im) => { im.src = im.dataset.src; im.removeAttribute("data-src"); });
+      return;
+    }
+    spriteObserver = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const im = e.target;
+        im.src = im.dataset.src;
+        im.removeAttribute("data-src");
+        spriteObserver.unobserve(im);
+      }
+    }, { root: grid, rootMargin: "300px 0px" });
+    imgs.forEach((im) => spriteObserver.observe(im));
+  }
   function renderCharGrid() {
     const arr = filteredChars();
     const total = arr.length;
@@ -144,7 +165,7 @@
         const gi = state.data.chars.indexOf(c);
         const sp = spriteUrl(c);
         const portrait = sp
-          ? `<img loading="lazy" src="${esc(sp)}" alt="${esc(c.character)}" onerror="this.style.display='none';this.parentNode.querySelector('.noimg').style.display=''">`
+          ? `<img data-src="${esc(sp)}" alt="${esc(c.character)}" onerror="this.style.display='none';this.parentNode.querySelector('.noimg').style.display=''">`
           : "";
         return `<div class="char-card" data-idx="${gi}" title="${esc(c.character)} · ${esc(c.franchise)}">
           <span class="tier-badge ${tierClass(c.bestTier || c.tier)}">${esc(c.bestTier || c.tier)}</span>
@@ -170,6 +191,7 @@
       pager.innerHTML = "";
       pager.style.display = "none";
     }
+    attachLazySprites();
   }
 
   function showDetail(idx) {
@@ -350,15 +372,6 @@
     });
   }
 
-  function startBgAnimation() {
-    const img = $("#bg-anim");
-    const N = 105;
-    const frames = [];
-    for (let i = 1; i <= N; i++) { const im = new Image(); im.src = "assets/ui/bg/" + i + ".png"; frames.push(im); }
-    let f = 0;
-    setInterval(() => { f = (f + 1) % N; img.src = frames[f].src; }, 1000 / 30);
-  }
-
   function bindEvents() {
     bindWheel();
     $("#franchise-list").addEventListener("click", (e) => {
@@ -441,7 +454,6 @@
     renderSortFilter();
     renderCharGrid();
     bindEvents();
-    startBgAnimation();
     handleHash();
     window.addEventListener("hashchange", handleHash);
   }
