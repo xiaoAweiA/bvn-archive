@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人物检索示例 · BVN 改版档案馆</title>
+<style>
+  body { max-width: 40rem; margin: 8vh auto; padding: 0 1rem; font: 1rem/1.7 system-ui,sans-serif; }
+  input, select { font: inherit; padding: .25rem; max-width: 100%; }
+  form, li { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+  ul { padding: 0; }
+  li { padding: .8rem 0; border-bottom: 1px solid #8885; }
+  strong { margin-right: auto; }
+  @media (prefers-color-scheme:dark) { :root { color-scheme: dark; } }
+</style>
+<h1>人物检索</h1>
+<p>试着输入「作者乙」，查看匹配的版本。以下为示例数据。</p>
+<form role="search">
+  <input type="search" aria-label="关键词" placeholder="人物、形态或作者">
+  <select aria-label="系列"><option value="">全部系列</option></select>
+</form>
+<ul aria-live="polite"></ul>
+<script src="catalog.js"></script>
+<script>
+  const data = Catalog.prepare([
+    { name: "剑士", franchise: "系列一", versions: [
+      { state: "常态", author: "作者甲" },
+      { state: "觉醒", author: "作者乙" }
+    ] },
+    { name: "枪手", franchise: "系列一", versions: [{ state: "常态", author: "作者丙" }] },
+    { name: "忍者", franchise: "系列二", versions: [{ state: "常态", author: "作者乙" }] }
+  ]);
+  const query = document.querySelector("input");
+  const series = document.querySelector("select");
+  const results = document.querySelector("ul");
+  for (const [name, count] of Catalog.seriesCounts(data)) {
+    series.add(new Option(name + "（" + count + "）", name));
+  }
+  function render() {
+    const items = Catalog.search(data, query.value, series.value);
+    results.replaceChildren();
+    for (const item of items) {
+      const row = document.createElement("li");
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+      const versions = document.createElement("select");
+      versions.setAttribute("aria-label", item.name + "的版本");
+      Catalog.versionLabels(item).forEach((label, i) => {
+        versions.add(new Option(label + " · " + item.versions[i].author, String(i)));
+      });
+      versions.selectedIndex = Catalog.initialVersion(item, query.value);
+      row.append(name, versions);
+      results.append(row);
+    }
+    if (!items.length) results.textContent = "没有匹配的人物";
+  }
+  document.querySelector("form").onsubmit = event => event.preventDefault();
+  query.oninput = series.onchange = render;
+  render();
+</script>
+</html>

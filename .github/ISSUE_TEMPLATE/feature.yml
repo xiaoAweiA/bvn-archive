@@ -1,0 +1,19 @@
+name: 功能建议
+description: 提议改进档案馆的功能
+title: "[功能建议] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到了什么问题？
+      description: 建议会公开显示，请勿填写联系方式、密码或私密链接。
+      placeholder: 同一人物有很多版本，找某位作者的版本需要逐个点开。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 希望怎么改？
+      placeholder: 在版本列表里增加按作者筛选的选项。
+    validations:
+      required: true
